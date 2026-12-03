@@ -4,8 +4,14 @@ import { queryClientInstance } from '@/lib/query-client'
 import NavigationTracker from '@/lib/NavigationTracker'
 import ErrorBoundary from '@/components/ErrorBoundary'
 import { pagesConfig } from './pages.config'
-import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
+import Login from './pages/Login';
+import Register from './pages/Register';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
+import Mfa from './pages/Mfa';
+import ProtectedRoute from '@/components/ProtectedRoute';
 import DataPreparation from './pages/DataPreparation';
 import DatabaseCleanse from './pages/DatabaseCleanse';
 import OutlierScanAll from './pages/OutlierScanAll';
@@ -88,7 +94,6 @@ import Home from './pages/Home';
 import PostSignupOnboarding from './pages/PostSignupOnboarding';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import { SpeciesProvider } from '@/lib/SpeciesContext';
-import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ErrorBoundaryProduction from '@/components/ErrorBoundaryProduction';
 
 const { Pages, Layout, mainPage } = pagesConfig;
@@ -100,7 +105,7 @@ const LayoutWrapper = ({ children, currentPageName }) => Layout ?
   : <>{children}</>;
 
 const AuthenticatedApp = () => {
-  const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
+  const { isLoadingAuth, isLoadingPublicSettings } = useAuth();
 
   // Show loading spinner while checking app public settings or auth
   if (isLoadingPublicSettings || isLoadingAuth) {
@@ -111,22 +116,20 @@ const AuthenticatedApp = () => {
     );
   }
 
-  // Handle authentication errors
-  if (authError) {
-    if (authError.type === 'user_not_registered') {
-      return <UserNotRegisteredError />;
-    } else if (authError.type === 'auth_required') {
-      // Redirect to login automatically
-      navigateToLogin();
-      return null;
-    }
-  }
-
   // Render the main app with error boundary
   return (
     <ErrorBoundaryProduction>
       <ErrorBoundary>
         <Routes>
+      {/* Custom auth pages (public) */}
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/mfa" element={<Mfa />} />
+
+      {/* Every app route requires login */}
+      <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
       <Route path="/" element={<Home />} />
       <Route path="/OnboardingFlow" element={<PostSignupOnboarding />} />
       {Object.entries(Pages).map(([path, Page]) => (
@@ -235,6 +238,7 @@ const AuthenticatedApp = () => {
       <Route path="/checkout-success" element={<CheckoutSuccess />} />
       <Route path="/account-settings" element={<LayoutWrapper currentPageName="AccountSettings"><AccountSettings /></LayoutWrapper>} />
       <Route path="/CommercialDashboard" element={<LayoutWrapper currentPageName="CommercialDashboard"><CommercialDashboard /></LayoutWrapper>} />
+      </Route>
       <Route path="*" element={<PageNotFound />} />
     </Routes>
       </ErrorBoundary>

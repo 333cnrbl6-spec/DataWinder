@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LogIn, Mail, Lock, Loader2 } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
-import GoogleIcon from "@/components/GoogleIcon";
+import GoogleIcon, { MicrosoftIcon, FacebookIcon, AppleIcon } from "@/components/GoogleIcon";
 import { safeReturnTo } from "@/lib/authReturnTo";
 
 export default function Login() {
@@ -40,9 +40,9 @@ export default function Login() {
     }
   };
 
-  const handleGoogle = async () => {
-    try { await signInWithProvider("google", returnTo); }
-    catch (err) { setError(err.message || 'Unable to sign in with Google'); }
+  const handleProvider = async (provider, name) => {
+    try { await signInWithProvider(provider, returnTo); }
+    catch (err) { setError(err.message || `Unable to sign in with ${name}`); }
   };
 
   // The second sign-in step (authenticator app or text message) replaces the whole page.
@@ -65,14 +65,24 @@ export default function Login() {
         </>
       }
     >
-      <Button
-        variant="outline"
-        className="w-full h-12 text-sm font-medium mb-6"
-        onClick={handleGoogle}
-      >
-        <GoogleIcon className="w-5 h-5 mr-2" />
-        Continue with Google
-      </Button>
+      <div className="space-y-2 mb-6">
+        <Button variant="outline" className="w-full h-12 text-sm font-medium" onClick={() => handleProvider("google", "Google")}>
+          <GoogleIcon className="w-5 h-5 mr-2" />
+          Continue with Google
+        </Button>
+        <Button variant="outline" className="w-full h-12 text-sm font-medium" onClick={() => handleProvider("microsoft", "Microsoft")}>
+          <MicrosoftIcon className="w-5 h-5 mr-2" />
+          Continue with Microsoft
+        </Button>
+        <Button variant="outline" className="w-full h-12 text-sm font-medium" onClick={() => handleProvider("facebook", "Facebook")}>
+          <FacebookIcon className="w-5 h-5 mr-2" />
+          Continue with Facebook
+        </Button>
+        <Button variant="outline" className="w-full h-12 text-sm font-medium" onClick={() => handleProvider("apple", "Apple")}>
+          <AppleIcon className="w-5 h-5 mr-2" />
+          Continue with Apple
+        </Button>
+      </div>
 
       <div className="relative mb-6">
         <div className="absolute inset-0 flex items-center">
