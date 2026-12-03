@@ -77,6 +77,11 @@ const PAGE_CHIPS = {
     "What is a Founding Member?",
     "Can I share my species lists?",
   ],
+  ProjectDashboard: [
+    "How do I create a new project?",
+    "How do I add team members to a project?",
+    "What can I do inside a project workspace?",
+  ],
 };
 
 const PAGE_LABELS = {
@@ -94,7 +99,95 @@ const PAGE_LABELS = {
   MaxentBatchSubmit: "Batch Submit",
   ClimateScenarioComparison: "Scenario Compare",
   Community: "Community",
+  ProjectDashboard: "Projects",
+  ResearcherDashboard: "Dashboard",
+  SpeciesExplorerHub: "Species Explorer",
+  SmartImport: "Import Data",
+  BulkSpeciesUpload: "Bulk Species Upload",
+  FieldPhotoProcessor: "Photo Processor",
+  DataValidation: "Data Validation",
+  GeographicOutlierCorrection: "Outlier Detection",
+  VersionHistory: "Version History",
+  SDMPipeline: "SDM Pipeline",
+  ThreatAssessment: "Threat Assessment",
+  BiodiversityDataComparison: "Data Comparison",
+  GlobalSpeciesExplorer: "Global Map",
+  BiodiversityDashboard: "Biodiversity Live",
+  SpeciesIdentificationLab: "AI Identification",
+  SpeciesReportGenerator: "Reports",
+  AnalyticsDashboard: "Analytics",
+  NotificationDashboard: "Notifications",
+  ConservationProjectTracker: "Conservation Tracker",
+  ExportDashboard: "Data Export",
+  FAQBot: "FAQ Assistant",
+  About: "About & Help",
 };
+
+// Build a grounded, page-aware context primer for Ollie.
+// Only real application data is referenced — nothing is fabricated.
+async function buildContextPrimer(pageName) {
+  if (!pageName) return null;
+  const label = PAGE_LABELS[pageName] ?? pageName;
+
+  // Home (Species Search) — existing IUCN token awareness, preserved as-is.
+  if (pageName === 'Home') {
+    let user = null;
+    try { user = await base44.auth.me(); } catch (_) {}
+    const hasToken = !!user?.iucn_api_token;
+    return hasToken
+      ? `[CONTEXT: The user is on the Species Search page and has an IUCN API token configured. Welcome them warmly and offer one practical tip about searching for species. Keep it to 2-3 sentences.]`
+      : `[CONTEXT: The user is on the Species Search page and does NOT yet have an IUCN API token. Welcome them warmly to DataWinder, briefly explain that connecting an IUCN token unlocks the full Red List conservation data, and give them a short 3-step guide: (1) visit https://www.iucnredlist.org/ and create a free account or log in, (2) go to their profile/account page to find their API token, (3) paste it into their DataWinder profile settings. Keep it friendly and encouraging — mention they can still explore iNaturalist and GBIF data right now without a token. 4-5 sentences max.]`;
+  }
+
+  // Projects — ground guidance in the user's real project data.
+  if (pageName === 'ProjectDashboard') {
+    let user = null;
+    try { user = await base44.auth.me(); } catch (_) {}
+    let projects = [];
+    try {
+      const all = await base44.entities.Project.list('-created_date', 100);
+      const email = user?.email;
+      projects = (all || []).filter(p =>
+        p.owner_email === email ||
+        (p.team_members || []).some(m => m.email === email)
+      );
+    } catch (_) {}
+
+    if (projects.length === 0) {
+      return `[CONTEXT: The user is on the Projects page and currently has no projects they own or collaborate on. Greet them warmly and briefly explain they can create a project to group species, SDM runs and team members. Do NOT mention any specific project, species, dataset or result, because none exist for this user. Keep it to 2-3 sentences.]`;
+    }
+
+    const shown = projects.slice(0, 5).map((p) => {
+      const speciesCount = (p.species_ids || []).length;
+      const sdmCount = (p.sdm_run_ids || []).length;
+      const teamCount = (p.team_members || []).length;
+      return `"${p.title}" (status: ${p.status || 'active'}; ${speciesCount} species, ${sdmCount} SDM runs, ${teamCount} team members)`;
+    }).join('; ');
+    const more = projects.length > 5 ? `, and ${projects.length - 5} more` : '';
+
+    return `[CONTEXT: The user is on the Projects page. They have ${projects.length} project(s) they own or collaborate on: ${shown}${more}. Greet them warmly and reference their actual project(s) above to offer one relevant, practical next step (for example opening a project workspace, reviewing SDM runs, or adding team members). Only mention projects listed here — do not invent any other project, species, dataset or result. Keep it to 2-3 sentences.]`;
+  }
+
+  // My Data — ground guidance in the user's real saved data counts.
+  if (pageName === 'SavedData') {
+    let speciesCount = null;
+    let listCount = null;
+    try { speciesCount = await base44.entities.Species.count(); } catch (_) {}
+    try { listCount = await base44.entities.SavedSearch.count(); } catch (_) {}
+    const bits = [];
+    if (speciesCount != null) bits.push(`${speciesCount} saved species record(s)`);
+    if (listCount != null) bits.push(`${listCount} saved search(es)`);
+    const summary = bits.length ? ` They currently have ${bits.join(' and ')}.` : '';
+    return `[CONTEXT: The user is on the My Data page.${summary} Greet them warmly and offer one practical tip for managing, filtering or exporting their saved species data. Only reference the counts stated here; do not invent species names or records. Keep it to 2-3 sentences.]`;
+  }
+
+  // Any other recognised page — page identity is known from the route.
+  if (PAGE_LABELS[pageName]) {
+    return `[CONTEXT: The user is currently on the "${label}" page. Please greet them warmly and offer one concise, practical tip or next step for this page. Keep it to 2-3 sentences.]`;
+  }
+
+  return null;
+}
 
 export default function AssistantPanel({ currentPageName }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -145,20 +238,10 @@ export default function AssistantPanel({ currentPageName }) {
     setConversation(conv);
     setMessages(conv.messages ?? []);
 
-    // Send silent context primer — on Home page, check for missing IUCN token
-    if (currentPageName === 'Home') {
-      let user = null;
-      try { user = await base44.auth.me(); } catch (_) {}
-      const hasToken = !!user?.iucn_api_token;
-      const primer = hasToken
-        ? `[CONTEXT: The user is on the Species Search page and has an IUCN API token configured. Welcome them warmly and offer one practical tip about searching for species. Keep it to 2-3 sentences.]`
-        : `[CONTEXT: The user is on the Species Search page and does NOT yet have an IUCN API token. Welcome them warmly to DataWinder, briefly explain that connecting an IUCN token unlocks the full Red List conservation data, and give them a short 3-step guide: (1) visit https://www.iucnredlist.org/ and create a free account or log in, (2) go to their profile/account page to find their API token, (3) paste it into their DataWinder profile settings. Keep it friendly and encouraging — mention they can still explore iNaturalist and GBIF data right now without a token. 4-5 sentences max.]`;
+    // Send silent, page-aware context primer grounded in real data
+    const primer = await buildContextPrimer(currentPageName);
+    if (primer) {
       await base44.agents.addMessage(conv, { role: "user", content: primer });
-    } else if (currentPageName && PAGE_LABELS[currentPageName]) {
-      await base44.agents.addMessage(conv, {
-        role: "user",
-        content: `[CONTEXT: The user is currently on the "${pageLabel}" page. Please greet them warmly and offer one concise, practical tip or next step for this page. Keep it to 2-3 sentences.]`,
-      });
     }
 
     setIsLoading(false);
@@ -190,19 +273,10 @@ export default function AssistantPanel({ currentPageName }) {
     });
     setConversation(conv);
     setMessages(conv.messages ?? []);
-    if (currentPageName === 'Home') {
-      let user = null;
-      try { user = await base44.auth.me(); } catch (_) {}
-      const hasToken = !!user?.iucn_api_token;
-      const primer = hasToken
-        ? `[CONTEXT: The user is on the Species Search page and has an IUCN API token configured. Welcome them warmly and offer one practical tip about searching for species. Keep it to 2-3 sentences.]`
-        : `[CONTEXT: The user is on the Species Search page and does NOT yet have an IUCN API token. Welcome them warmly to DataWinder, briefly explain that connecting an IUCN token unlocks the full Red List conservation data, and give them a short 3-step guide: (1) visit https://www.iucnredlist.org/ and create a free account or log in, (2) go to their profile/account page to find their API token, (3) paste it into their DataWinder profile settings. Keep it friendly and encouraging — mention they can still explore iNaturalist and GBIF data right now without a token. 4-5 sentences max.]`;
+    // Send silent, page-aware context primer grounded in real data
+    const primer = await buildContextPrimer(currentPageName);
+    if (primer) {
       await base44.agents.addMessage(conv, { role: "user", content: primer });
-    } else if (currentPageName && PAGE_LABELS[currentPageName]) {
-      await base44.agents.addMessage(conv, {
-        role: "user",
-        content: `[CONTEXT: The user is currently on the "${pageLabel}" page. Please greet them warmly and offer one concise, practical tip or next step for this page. Keep it to 2-3 sentences.]`,
-      });
     }
     setIsLoading(false);
     setTimeout(() => inputRef.current?.focus(), 100);
