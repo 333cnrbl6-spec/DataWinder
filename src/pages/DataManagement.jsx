@@ -19,7 +19,6 @@ import SpeciesNotes from '@/components/species/SpeciesNotes';
 import DataMetricsModal from '@/components/DataMetricsModal';
 import MergeCandidatesModal from '@/components/MergeCandidatesModal';
 import OnboardingWizard from '@/components/OnboardingWizard';
-import BangOnLogo from '@/components/BangOnLogo';
 import LogoShowcase from '@/components/LogoShowcase';
 import SaveSearchPanel from '@/components/SaveSearchPanel';
 import SmartDropZone from '@/components/SmartDropZone';
@@ -1051,16 +1050,20 @@ export default function DataManagement() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-bangor-sun/8 to-bangor-red/3">
-      <header className="bg-gradient-to-r from-white via-bangor-sun/5 to-white/80 backdrop-blur-sm border-b-2 border-bangor-red sticky top-0 z-40 shadow-sm">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-dw-orange/8 to-bangor-red/3">
+      <header className="bg-gradient-to-r from-white via-dw-orange/5 to-white/80 backdrop-blur-sm border-b-2 border-bangor-red sticky top-0 z-40 shadow-sm">
         <div className="max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex items-center gap-4">
             <div onClick={() => setShowLogoSelector(true)} className="cursor-pointer opacity-90">
-              <BangOnLogo size="sm" />
+              <img
+                src="https://media.base44.com/images/public/69821d606837970a4a3c0ef2/d24c044e9_Copilot_20260529_104018.png"
+                alt="DataWinder"
+                className="h-10 w-auto object-contain"
+              />
             </div>
             <div className="flex-1">
-              <h1 className="text-xl font-bold text-bangor-red">The DataWinder</h1>
-              <p className="text-sm text-slate-600">b-Izzy on Data - Search & Management</p>
+              <h1 className="text-xl font-bold text-bangor-red">Species Search</h1>
+              <p className="text-sm text-slate-600">Search IUCN and iNaturalist by species, genus or family</p>
             </div>
           </div>
         </div>
@@ -1071,8 +1074,8 @@ export default function DataManagement() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Left: Search Panel */}
           <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} className="space-y-6">
-            <Card className="shadow-lg border-bangor-sun/20">
-              <CardHeader className="border-b border-bangor-sun/20 bg-gradient-to-r from-bangor-red/10 to-bangor-sun/10">
+            <Card className="shadow-lg border-dw-orange/20">
+              <CardHeader className="border-b border-dw-orange/20 bg-gradient-to-r from-bangor-red/10 to-dw-orange/10">
                 <CardTitle className="flex items-center gap-2 text-bangor-red">
                   <SearchIcon className="w-5 h-5" />
                   Species Search
@@ -1085,8 +1088,8 @@ export default function DataManagement() {
 
             {/* Search Results */}
             {species.length > 0 && (
-              <Card className="shadow-lg border-bangor-sun/20">
-                <CardHeader className="border-b border-bangor-sun/20 bg-gradient-to-r from-bangor-red/10 to-bangor-sun/10">
+              <Card className="shadow-lg border-dw-orange/20">
+                <CardHeader className="border-b border-dw-orange/20 bg-gradient-to-r from-bangor-red/10 to-dw-orange/10">
                   <div className="flex items-center justify-between">
                     <CardTitle className="text-bangor-red">Search Results ({species.length})</CardTitle>
                     <div className="flex gap-2">
@@ -1150,8 +1153,8 @@ export default function DataManagement() {
             {/* Info Banner when no results */}
             {!species.length && !isLoading && !error && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }}>
-            <Alert className="bg-bangor-sun/10 border-bangor-sun/30">
-              <Info className="h-4 w-4 text-bangor-sun" />
+            <Alert className="bg-dw-orange/10 border-dw-orange/30">
+              <Info className="h-4 w-4 text-dw-orange" />
               <AlertTitle className="text-bangor-red">How It Works</AlertTitle>
               <AlertDescription className="text-slate-700">
                 Search species data from multiple academic sources including IUCN Red List (conservation status), iNaturalist (citizen science observations), and GBIF (occurrence & specimen records). 
@@ -1160,7 +1163,7 @@ export default function DataManagement() {
               </AlertDescription>
             </Alert>
 
-            <div className="mt-4 p-4 bg-gradient-to-r from-bangor-red/5 to-bangor-sun/5 rounded-lg border border-bangor-red/20 text-xs text-slate-600">
+            <div className="mt-4 p-4 bg-gradient-to-r from-bangor-red/5 to-dw-orange/5 rounded-lg border border-bangor-red/20 text-xs text-slate-600">
               <p className="mb-1 font-semibold text-slate-700">Academic Data Sources:</p>
               <p className="italic">• IUCN 2025. IUCN Red List of Threatened Species. Version 2025-2 www.iucnredlist.org</p>
               <p className="italic">• iNaturalist. Citizen science biodiversity observations. www.inaturalist.org</p>
@@ -1168,7 +1171,7 @@ export default function DataManagement() {
               <p className="text-slate-500 mt-2">Integrate conservation status, occurrence records, specimen data, and genomic references.</p>
             </div>
 
-            <div className="mt-6 bg-gradient-to-br from-white to-bangor-sun/5 rounded-xl border border-bangor-sun/20 p-6 shadow-sm">
+            <div className="mt-6 bg-gradient-to-br from-white to-dw-orange/5 rounded-xl border border-dw-orange/20 p-6 shadow-sm">
               <h3 className="text-sm font-semibold text-bangor-red mb-4">IUCN Red List Categories</h3>
               <div className="flex flex-wrap gap-3">
                 {Object.entries(statusConfig).map(([code, config]) => (
@@ -1195,7 +1198,7 @@ export default function DataManagement() {
             {isLoading && (
               <div className="flex flex-col items-center justify-center py-20">
                 <div className="relative">
-                  <div className="w-16 h-16 border-4 border-bangor-sun/30 rounded-full animate-pulse" />
+                  <div className="w-16 h-16 border-4 border-dw-orange/30 rounded-full animate-pulse" />
                   <div className="absolute inset-0 flex items-center justify-center">
                     <Leaf className="w-6 h-6 text-bangor-red animate-bounce" />
                   </div>
@@ -1221,8 +1224,8 @@ export default function DataManagement() {
 
           {/* Right: Database Management Panel - Always Visible */}
           <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="space-y-6">
-            <Card className="shadow-lg border-bangor-sun/20">
-              <CardHeader className="border-b border-bangor-sun/20 bg-gradient-to-r from-bangor-red/10 to-bangor-sun/10">
+            <Card className="shadow-lg border-dw-orange/20">
+              <CardHeader className="border-b border-dw-orange/20 bg-gradient-to-r from-bangor-red/10 to-dw-orange/10">
                 <CardTitle className="flex items-center gap-2 text-bangor-red">
                   <Database className="w-5 h-5" />
                   Database Management
@@ -1238,7 +1241,7 @@ export default function DataManagement() {
                       title: `All Species (${allSpecies.length})`,
                       data: allSpecies
                     })}
-                    className="bg-gradient-to-br from-bangor-red/10 to-bangor-sun/10 rounded-lg p-4 hover:shadow-lg transition-all text-left cursor-pointer"
+                    className="bg-gradient-to-br from-bangor-red/10 to-dw-orange/10 rounded-lg p-4 hover:shadow-lg transition-all text-left cursor-pointer"
                   >
                     <div className="text-3xl font-bold text-bangor-red">{allSpecies.length}</div>
                     <div className="text-sm text-slate-600 mt-1">Total Species</div>
@@ -1515,7 +1518,7 @@ export default function DataManagement() {
                         <span className="font-semibold text-slate-900">{Math.round((allSpecies.filter(sp => sp.common_name).length / allSpecies.length) * 100)}%</span>
                       </div>
                       <div className="w-full bg-slate-200 rounded-full h-1.5">
-                        <div className="bg-bangor-sun h-1.5 rounded-full" style={{ width: `${(allSpecies.filter(sp => sp.common_name).length / allSpecies.length) * 100}%` }}></div>
+                        <div className="bg-dw-orange h-1.5 rounded-full" style={{ width: `${(allSpecies.filter(sp => sp.common_name).length / allSpecies.length) * 100}%` }}></div>
                       </div>
 
                       <div className="flex items-center justify-between text-xs pt-2">

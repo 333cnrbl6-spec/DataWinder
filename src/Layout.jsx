@@ -19,6 +19,7 @@ const NAV_CATEGORIES = [
   {
     section: 'Data Management',
     items: [
+      { label: 'Search Databases', page: 'DataManagement', icon: Database },
       { label: 'My Data', page: 'SavedData', icon: FolderOpen },
       { label: 'Import Data', page: 'SmartImport', icon: PackageOpen },
       { label: 'Bulk Species Upload', page: 'BulkSpeciesUpload', icon: Upload },
