@@ -1137,6 +1137,7 @@ export default function DataManagement() {
                         onSelect={handleSelect}
                         onEnrichWithINaturalist={enrichWithINaturalist}
                         enrichingId={enrichingSpeciesId}
+                        layout="wide"
                       />
                     ) : (
                       <MapView
