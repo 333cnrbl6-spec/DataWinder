@@ -49,7 +49,7 @@ export default function SpeciesExplorerHub() {
     queryFn: () => base44.entities.ConservationProject?.list?.() || []
   });
 
-  const userPlan = user?.subscription_plan || 'free';
+  const userPlan = user?.subscription_tier || 'free';
   const isProfessional = ['professional', 'enterprise'].includes(userPlan);
 
   return (
