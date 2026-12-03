@@ -10,6 +10,9 @@ import ProcessingFeedback from '@/components/ui/ProcessingFeedback';
 
 const getFileExt = (name) => name.split('.').pop().toLowerCase();
 
+// All currently available import destinations. Order preserved.
+const DESTINATION_ENTITIES = ['Species', 'OccurrenceNote', 'ClimateDataset', 'Literature', 'ValidationRule', 'ThreatAssessment', 'SDMRun', 'MaxentRun'];
+
 export default function UniversalFileUploader({ onImported, targetSpecies = null }) {
   const [dragging, setDragging] = useState(false);
   const [open, setOpen] = useState(false);
@@ -24,6 +27,9 @@ export default function UniversalFileUploader({ onImported, targetSpecies = null
   const [showCompliance, setShowCompliance] = useState(false);
   const [complianceResult, setComplianceResult] = useState(null);
   const inputRef = useRef();
+
+  const confidence = classification?.confidence ?? 0;
+  const isLowConfidence = classification?.confidence != null && confidence < 0.7;
 
   const reset = () => {
     setStep('idle');
@@ -222,12 +228,14 @@ export default function UniversalFileUploader({ onImported, targetSpecies = null
                         <p className="text-sm font-semibold">{classification.content_type}</p>
                       </div>
                       <div>
-                        <p className="text-xs text-slate-600">Recommended Entity</p>
+                        <p className="text-xs text-slate-600">AI Recommended Entity</p>
                         <Badge className="bg-bangor-red text-white">{classification.recommended_entity}</Badge>
                       </div>
                       <div>
                         <p className="text-xs text-slate-600">Confidence</p>
-                        <p className="text-sm font-semibold">{(classification.confidence * 100).toFixed(0)}%</p>
+                        <p className={`text-sm font-semibold ${isLowConfidence ? 'text-amber-600' : ''}`}>
+                          {(classification.confidence * 100).toFixed(0)}%{isLowConfidence ? ' · low' : ''}
+                        </p>
                       </div>
                     </div>
                     <p className="text-xs text-slate-600 mt-2 italic">{classification.reasoning}</p>
@@ -266,25 +274,63 @@ export default function UniversalFileUploader({ onImported, targetSpecies = null
 
               {/* Entity Selection */}
               <div>
-                <p className="text-sm font-semibold text-slate-700 mb-2">Import into which database table?</p>
+                <p className="text-sm font-semibold text-slate-700">Import into which database table?</p>
+                <p className="text-xs text-slate-500 mt-0.5 mb-2">
+                  The AI recommendation is advisory. You choose the destination and are responsible for confirming it before import.
+                </p>
+
+                {isLowConfidence && (
+                  <div className="flex items-start gap-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2 mb-2">
+                    <AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+                    <span>
+                      The AI is not fully certain about this file's type or content ({(classification.confidence * 100).toFixed(0)}% confidence). Review the destination carefully; you can still override it.
+                    </span>
+                  </div>
+                )}
+
                 <div className="grid grid-cols-2 gap-2">
-                  {['Species', 'OccurrenceNote', 'ClimateDataset', 'Literature', 'ValidationRule', 'ThreatAssessment', 'SDMRun', 'MaxentRun'].map(entity => (
-                    <button
-                      key={entity}
-                      onClick={() => setSelectedEntity(entity)}
-                      className={`flex items-center gap-2 px-3 py-2 rounded-lg border-2 text-left transition-all
-                        ${selectedEntity === entity
-                          ? 'border-bangor-red bg-bangor-red/5 shadow-sm'
-                          : 'border-slate-200 hover:border-bangor-red/50'
-                        }`}
-                    >
-                      <Database className="w-4 h-4 shrink-0 text-slate-400" />
-                      <span className="text-sm font-medium">{entity}</span>
-                      {classification.recommended_entity === entity && (
-                        <Sparkles className="w-3 h-3 text-bangor-red ml-auto" />
-                      )}
-                    </button>
-                  ))}
+                  {DESTINATION_ENTITIES.map(entity => {
+                    const isSelected = selectedEntity === entity;
+                    const isRecommended = classification.recommended_entity === entity;
+                    return (
+                      <button
+                        key={entity}
+                        type="button"
+                        onClick={() => setSelectedEntity(entity)}
+                        aria-pressed={isSelected}
+                        className={`group relative flex items-center gap-2 px-3 py-2.5 rounded-lg border-2 text-left transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-bangor-red focus-visible:ring-offset-2
+                          ${isSelected
+                            ? 'border-bangor-red bg-bangor-red/10 ring-1 ring-bangor-red shadow-sm'
+                            : 'border-slate-200 bg-white hover:border-bangor-red/60 hover:bg-slate-50'
+                          }`}
+                      >
+                        <Database className={`w-4 h-4 shrink-0 ${isSelected ? 'text-bangor-red' : 'text-slate-400'}`} />
+                        <span className={`text-sm font-medium ${isSelected ? 'text-bangor-red' : 'text-slate-700'}`}>{entity}</span>
+                        {isRecommended && (
+                          <span className="ml-auto inline-flex items-center gap-1 text-[10px] font-semibold bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded">
+                            <Sparkles className="w-2.5 h-2.5" /> AI recommended
+                          </span>
+                        )}
+                        {isSelected && (
+                          <CheckCircle className={`w-4 h-4 shrink-0 text-bangor-red ${isRecommended ? '' : 'ml-auto'}`} />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="mt-2 text-xs">
+                  {selectedEntity && classification.recommended_entity && selectedEntity !== classification.recommended_entity ? (
+                    <p className="text-slate-600">
+                      You selected <span className="font-semibold text-bangor-red">{selectedEntity}</span>, overriding the AI recommendation (<span className="font-medium">{classification.recommended_entity}</span>).
+                    </p>
+                  ) : selectedEntity ? (
+                    <p className="text-slate-600">
+                      Using the AI-recommended table: <span className="font-semibold text-bangor-red">{selectedEntity}</span>. You can choose a different table.
+                    </p>
+                  ) : (
+                    <p className="text-amber-700">Select a destination table to continue.</p>
+                  )}
                 </div>
               </div>
 
